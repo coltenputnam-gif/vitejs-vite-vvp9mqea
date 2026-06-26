@@ -1,0 +1,497 @@
+import { useState, useEffect } from "react";
+
+// ── DATA ────────────────────────────────────────────────────────────────────
+const INDUSTRIES = {
+  "Website Sales": {
+    icon: "🌐",
+    openers: [
+      "Hey [name], this is [you] — quick one. I noticed [business] doesn't have a website on Google Maps yet. I build them for local businesses and actually put a demo together for you already. Mind if I send it over?",
+      "Hi, is this [business]? Great — I build websites for local service businesses in the area. I came across your listing and thought I'd reach out. Got 30 seconds?",
+      "Hey [name], I'll be fast — I design sites for local businesses and yours caught my eye. No website listed means you're probably losing people who Google you before calling. Want to see what I built?",
+      "Hi, this is [you] calling for [business]. I noticed you're active on Google Maps but don't have a site. I keep prices low for small businesses — do you have a quick minute?",
+      "Hey [name], I know you're busy. I build websites for local businesses and I've already started one for [business]. Would it be weird if I texted you the link?",
+    ],
+    objections: {
+      "Don't need a website": [
+        "Totally get that. Most of my clients said the same thing — until they realized people were Googling them and finding nothing. A site just backs you up. Mind if I text the demo over so you can see?",
+        "Fair enough. The main thing it does is show up when someone hears about you and searches your name. If they can't find you, some move on. I've got something built already — no pressure.",
+        "That makes sense if business is good. Just something to think about — even referrals often check online first. Happy to send the demo and let you decide.",
+      ],
+      "Already have one": [
+        "Oh great! Do you mind if I ask who built it? I only ask because a lot of local business sites are outdated or don't load well on phones. If yours is solid, totally no issue.",
+        "Nice! Is it getting you calls? Some sites look fine but don't actually bring in business. Happy to take a look and give you honest feedback.",
+        "Sounds good. If you ever want a refresh or second opinion, I'm easy to reach. What's the URL — I'm curious to see it.",
+      ],
+      "Can't afford it": [
+        "I hear you — I keep prices low specifically because I work with small businesses. We're talking as low as $200. Want to hear what that gets you?",
+        "No problem. I'm not a big agency — I do this myself so I price accordingly. Can I at least send the demo so you can see what you'd be getting before any numbers come up?",
+        "Totally fair. I could also start simple and we grow it later. What would feel reasonable to you?",
+      ],
+      "Call me back": [
+        "Of course — when's a better time? I want to catch you when you're not slammed.",
+        "No problem. Would later today work, or is tomorrow better? I'll put it in my calendar.",
+        "Sure thing. Mind if I also text you the demo in the meantime so you can peek at it on your own time?",
+      ],
+      "Not interested": [
+        "Totally respect that. Can I ask — is it the timing, or just not something you're thinking about at all? I only ask so I don't bother you down the road.",
+        "Fair enough. Just out of curiosity — is it because you already have someone, or just not a priority right now?",
+        "No worries. If anything changes or you know someone who could use a site, I'd appreciate the referral.",
+      ],
+    },
+    closers: [
+      "What's the best number to text you the demo? Takes 10 seconds to look at.",
+      "I'll shoot you a quick text with the link — what's your cell?",
+      "Can I follow up in a couple days once you've had a chance to see it?",
+      "If you like what you see, we could have something live within the week. Want me to send it over?",
+      "No pressure at all — I'll text it and you can let me know whenever.",
+    ],
+  },
+  "Real Estate": {
+    icon: "🏠",
+    openers: [
+      "Hi [name], this is [you] from [brokerage]. I'm calling because I have buyers actively looking in your neighborhood — have you thought about selling in the next 6–12 months?",
+      "Hey [name], quick call — I just sold a home on [nearby street] and have a few buyers who didn't get it. Would you be open to a no-obligation conversation about your home's value?",
+      "Hi, is this [name]? Great — I'm a local real estate agent and I've been watching your street closely. Homes like yours are moving fast right now. Do you have 30 seconds?",
+      "Hey [name], I noticed your home has been on the market for a bit. I have a different approach that might get you better results — would you be open to a quick chat?",
+      "Hi [name], this is [you]. I specialize in [neighborhood] and I wanted to reach out because I have a specific buyer who's been asking about your street. Would you be open to hearing more?",
+    ],
+    objections: {
+      "Not looking to sell": [
+        "Totally understand — I'm not trying to pressure you at all. I just wanted to make sure you knew what your home is worth right now given how the market's moved. Would a free valuation be useful even just for your own knowledge?",
+        "No problem at all. A lot of homeowners I talk to aren't planning to sell — they're just curious where they stand. Would it be okay if I sent you a quick market update for your area?",
+        "Fair enough. Do you mind if I stay in touch? Markets change and it's good to have someone local you can call when the time is right.",
+      ],
+      "Already have an agent": [
+        "That's great — good agents are worth keeping. I'm not trying to poach you. I just wanted to introduce myself in case your situation ever changes or you need a second opinion.",
+        "Understood. Can I ask — are they local to this neighborhood specifically? I only ask because hyperlocal knowledge makes a real difference in pricing.",
+        "No worries at all. I'll let you go. If your listing ever expires or you want a fresh set of eyes, feel free to reach out.",
+      ],
+      "Bad time": [
+        "Of course — when would be a better time to reconnect? Even 10 minutes would be plenty.",
+        "No problem. Would later this week work? I can be flexible around your schedule.",
+        "Sure. Can I send you a quick email in the meantime with what similar homes in your area have sold for recently?",
+      ],
+      "Not interested": [
+        "Totally respect that. Is it just bad timing, or is staying in your home long-term the plan? I ask only so I know whether to follow up.",
+        "Fair enough. Would it be okay if I checked back in 6 months or so? Markets shift and I want to be useful when the timing is right.",
+        "No worries. If you know anyone thinking of buying or selling, I'd really appreciate the referral.",
+      ],
+    },
+    closers: [
+      "Can I schedule 15 minutes this week to walk through what your home could sell for right now?",
+      "I'd love to drop off a market report for your street — would tomorrow or Thursday work better?",
+      "Would it be okay if I followed up by email with a few recent comps from your neighborhood?",
+      "If I could show you a number that surprised you, would you be open to a conversation? Can I book a quick call?",
+      "Let me send you something concrete — what's the best email to reach you at?",
+    ],
+  },
+  "Insurance": {
+    icon: "🛡️",
+    openers: [
+      "Hi [name], this is [you] with [agency]. I'm calling because a lot of homeowners in your area are overpaying on their policies and don't know it. I can usually find savings in under 10 minutes — do you have a moment?",
+      "Hey [name], quick call — I specialize in [auto/home/life] insurance and I wanted to see if you've had a policy review in the last couple years. Rates change a lot and most people are leaving money on the table.",
+      "Hi, is this [name]? Great — I'm a local insurance broker and I work with multiple carriers. That means I shop your rate instead of just selling you one company's price. Would that be worth a quick look?",
+      "Hey [name], I noticed your [home/auto] policy may be up for renewal soon. I help people compare rates across carriers to make sure they're not overpaying. Is this a good time?",
+      "Hi [name], this is [you]. I work with families in [area] to make sure they have the right coverage at the right price. A lot of people haven't reviewed their policies since rates jumped — would a free comparison be useful?",
+    ],
+    objections: {
+      "Already have insurance": [
+        "Of course — I'm not asking you to drop anything. I just want to make sure you're getting the best rate for what you have. Most people I talk to save $200–500 a year just by comparing. Would that be worth 10 minutes?",
+        "That's great. The question is really whether you're paying the right price for it. Carriers quietly raise rates at renewal and most people don't notice. Can I run a quick comparison?",
+        "Understood. Who are you with currently? I work with most of the major carriers and can tell you in a couple minutes if there's a better deal out there.",
+      ],
+      "Not interested": [
+        "Fair enough. Can I ask — are you happy with your current rate, or is it more that it's just not top of mind?",
+        "No problem. Would it be okay if I sent you a quick overview of what rates look like right now in your area? No commitment, just a reference point.",
+        "Totally understand. If you ever want a second opinion or your renewal comes up, feel free to reach out.",
+      ],
+      "Too busy": [
+        "I'll be quick — honestly the comparison takes about 5 minutes if you have your current policy handy. Is there a better time today or tomorrow?",
+        "No problem. Can I send you a quick form to fill out on your own time? I'll run the numbers and get back to you with results.",
+        "Of course. When's a better window — morning or afternoon later this week?",
+      ],
+      "Bad experience with insurance": [
+        "I'm sorry to hear that — can I ask what happened? I want to make sure I'm not wasting your time if it's something I can't help with.",
+        "That's fair, and unfortunately pretty common. Part of why I work as an independent broker is so I can actually advocate for clients instead of just pushing one carrier's product.",
+        "I understand the frustration. If you're ever open to it, I'd love the chance to show you a different experience. No pressure at all.",
+      ],
+    },
+    closers: [
+      "Can I get 10 minutes on your calendar this week to run a quick comparison?",
+      "If I can find you savings, would you be open to switching? Let me pull up your current rate — what carrier are you with?",
+      "I'll send over a short form — takes 2 minutes to fill out and I'll have numbers back to you same day.",
+      "What's a good time to do a quick screen share so I can walk you through the comparison live?",
+      "Let me follow up with an email — what's the best address to reach you at?",
+    ],
+  },
+  "SaaS / Software": {
+    icon: "💻",
+    openers: [
+      "Hi [name], this is [you] from [company]. I'll be brief — we help [type of business] reduce [pain point] by [X%]. I wanted to see if that's a challenge your team is dealing with right now.",
+      "Hey [name], quick call — I noticed [company] is doing [X] and I think we might be able to help. We work with teams like yours to [specific outcome]. Do you have 2 minutes?",
+      "Hi, is this [name]? Great — I'm reaching out because we just helped [similar company] solve [problem] and I thought [their company] might be dealing with the same thing. Is that on your radar?",
+      "Hey [name], I know you're busy — I'll be fast. We built a tool specifically for [role/industry] that [does X]. Most teams see results in the first 30 days. Worth a quick look?",
+      "Hi [name], this is [you]. I came across [company] and noticed you're [doing X manually / using Y tool]. We help teams like yours [automate/streamline] that. Is this a good time for 2 minutes?",
+    ],
+    objections: {
+      "We already use a tool": [
+        "That makes sense — most teams do. I'm not asking you to rip anything out. I'm just curious what you're using and whether it's actually solving the problem or just managing it. What are you on currently?",
+        "Understood. The question is usually whether it's the right tool or just the default one. Would you be open to a 20-minute comparison call so you can make that judgment yourself?",
+        "No problem. Who are you with? I ask because we integrate with most platforms, and sometimes we're actually additive rather than a replacement.",
+      ],
+      "Not the right person": [
+        "No worries — who would be the right person to talk to about [topic]? I want to make sure I'm not wasting anyone's time.",
+        "Got it. Would it be okay if I sent you a quick one-pager to forward along? I'll keep it short.",
+        "Understood. Is there a better way to reach the right decision-maker — email, or should I try reaching out directly?",
+      ],
+      "No budget": [
+        "I hear that a lot. Can I ask — is it a budget freeze, or is it more that the ROI hasn't been clear enough to justify it? Because that's actually something I can help with.",
+        "Totally understand. Would it make sense to at least see the numbers so you have them for when budget does open up?",
+        "Fair enough. We do have a free trial — would it be worth exploring before the conversation about cost even comes up?",
+      ],
+      "Not interested": [
+        "Fair enough. Is it the timing, or is [problem] just not a priority for your team right now?",
+        "No problem. Can I ask what you're doing to handle [problem] currently? I'm always trying to learn.",
+        "Understood. Would it be okay if I checked back in next quarter? Things change fast.",
+      ],
+    },
+    closers: [
+      "Can I book 20 minutes with you and [decision maker] this week for a quick demo?",
+      "I'll send over a one-pager — what's the best email? I'll follow up in a couple days.",
+      "Would a free trial make sense as a starting point so you can see it in your own environment?",
+      "If I could show you a specific use case for your team, would you be open to a call? What's your calendar like Thursday?",
+      "Let me send you a case study from a similar company — what's the best way to reach you?",
+    ],
+  },
+  "Recruiting": {
+    icon: "🤝",
+    openers: [
+      "Hi [name], this is [you] from [firm]. I specialize in placing [role type] and I came across your profile — I wanted to reach out about an opportunity that might be worth a quick conversation.",
+      "Hey [name], quick call — I have a client actively hiring for a [role] and your background is a strong match. Is this a good time for 2 minutes?",
+      "Hi [name], this is [you]. I know you're probably happy where you are, but I wanted to reach out about a [role] at [type of company] that I think you'd find interesting. Do you have a moment?",
+      "Hey [name], I'll be brief — I'm a recruiter specializing in [industry] and I have a role that came across my desk that fits your background almost exactly. Worth a quick chat?",
+      "Hi [name], this is [you]. I work with a handful of [industry] companies looking for strong [role] talent. I've been watching your work and wanted to connect. Is this a decent time?",
+    ],
+    objections: {
+      "Not looking for a job": [
+        "Totally understand — most of the best people I talk to aren't actively looking. I'm not trying to unsettle anything. I just wanted to make sure you're aware of this one before it's filled. Can I share 2 sentences about it?",
+        "No problem. Would it be okay if I just sent you a brief description? That way you have it and can decide if it's worth 15 minutes of your time.",
+        "Fair enough. Would it be alright if I stayed in touch for future roles? I'd rather build a relationship than cold call you every time.",
+      ],
+      "Happy where I am": [
+        "That's actually a great sign — it usually means you have options. This role might not be better, but I'd hate for you not to have the information. Would you be open to hearing one thing about it?",
+        "I'm glad to hear it. Is it the work itself, the team, or the compensation that's got you locked in? I ask because I want to make sure what I'm sharing is actually worth your time.",
+        "Understood. If that ever changes — new management, a reorg, anything — I'd love to be your first call. Is it okay if I stay in touch?",
+      ],
+      "Bad time": [
+        "Of course — when's a better window? I can work around your schedule entirely.",
+        "No problem. Can I send a quick email with the highlights and we find a time that works?",
+        "Sure. Would a quick text to reconnect tomorrow morning be okay?",
+      ],
+      "Not interested": [
+        "No worries. Is it the role itself, or just not the right time to be looking?",
+        "Understood. Do you know anyone in your network who might be a fit? I'd be happy to return the favor someday.",
+        "Fair enough. I'll let you go — thanks for picking up.",
+      ],
+    },
+    closers: [
+      "Can I send you a full job description and set up 15 minutes to walk through it together?",
+      "What's the best email to send the role details to? I'll keep it short.",
+      "Would a quick call Thursday or Friday work to go over the details?",
+      "If the compensation is right, would you be open to one conversation with the hiring manager — no commitment?",
+      "Let me send you the overview tonight. If it's interesting, we can find 15 minutes. Sound fair?",
+    ],
+  },
+};
+
+const FREE_DAILY_LIMIT = 5;
+const STORAGE_KEY = "pitchdeck_usage";
+
+function getTodayKey() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function getUsage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { date: getTodayKey(), count: 0 };
+    const parsed = JSON.parse(raw);
+    if (parsed.date !== getTodayKey()) return { date: getTodayKey(), count: 0 };
+    return parsed;
+  } catch {
+    return { date: getTodayKey(), count: 0 };
+  }
+}
+
+function saveUsage(count) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: getTodayKey(), count }));
+}
+
+function getRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+const TABS = ["Opener", "Objection", "Closer"];
+const industryList = Object.keys(INDUSTRIES);
+
+// ── COMPONENTS ───────────────────────────────────────────────────────────────
+
+function PaywallModal({ onClose, remaining }) {
+  return (
+    <div style={m.overlay}>
+      <div style={m.modal}>
+        <div style={m.modalIcon}>🔒</div>
+        <h2 style={m.modalTitle}>You've hit the free limit</h2>
+        <p style={m.modalSub}>
+          Free accounts get <strong>5 scripts per day</strong>. You've used them all.
+        </p>
+        <div style={m.planCard}>
+          <div style={m.planTop}>
+            <span style={m.planName}>PitchDeck Pro</span>
+            <div style={m.planPrice}>
+              <span style={m.planAmount}>$4.99</span>
+              <span style={m.planPer}>/mo</span>
+            </div>
+          </div>
+          <ul style={m.planFeatures}>
+            {["Unlimited scripts across all industries", "All objection responses unlocked", "New scripts added monthly", "Cancel anytime"].map(f => (
+              <li key={f} style={m.planFeature}>
+                <span style={m.check}>✓</span> {f}
+              </li>
+            ))}
+          </ul>
+          <button style={m.upgradeBtn} onClick={() => alert("Connect Stripe here — swap in your payment link!")}>
+            Upgrade to Pro — $4.99/mo
+          </button>
+        </div>
+        <button style={m.laterBtn} onClick={onClose}>
+          Remind me tomorrow ({remaining} free scripts reset at midnight)
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── MAIN APP ─────────────────────────────────────────────────────────────────
+export default function App() {
+  const [industry, setIndustry] = useState(industryList[0]);
+  const [activeTab, setActiveTab] = useState("Opener");
+  const [objKey, setObjKey] = useState(null);
+  const [script, setScript] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [flipping, setFlipping] = useState(false);
+  const [usage, setUsage] = useState(getUsage());
+  const [showPaywall, setShowPaywall] = useState(false);
+  const [isPro] = useState(false); // wire to real auth later
+  const [showIndustryPicker, setShowIndustryPicker] = useState(false);
+
+  const data = INDUSTRIES[industry];
+  const objKeys = Object.keys(data.objections);
+
+  useEffect(() => {
+    const firstObj = Object.keys(INDUSTRIES[industry].objections)[0];
+    setObjKey(firstObj);
+    setScript(getRandom(INDUSTRIES[industry].openers));
+  }, [industry]);
+
+  useEffect(() => {
+    if (activeTab === "Opener") setScript(getRandom(data.openers));
+    else if (activeTab === "Closer") setScript(getRandom(data.closers));
+    else if (objKey) setScript(getRandom(data.objections[objKey]));
+  }, [activeTab, objKey]);
+
+  function handleShuffle() {
+    if (!isPro && usage.count >= FREE_DAILY_LIMIT) {
+      setShowPaywall(true);
+      return;
+    }
+    setFlipping(true);
+    const newCount = usage.count + 1;
+    const newUsage = { date: getTodayKey(), count: newCount };
+    setUsage(newUsage);
+    saveUsage(newCount);
+    setTimeout(() => {
+      if (activeTab === "Opener") setScript(getRandom(data.openers));
+      else if (activeTab === "Closer") setScript(getRandom(data.closers));
+      else if (objKey) setScript(getRandom(data.objections[objKey]));
+      setFlipping(false);
+    }, 160);
+  }
+
+  function handleCopy() {
+    navigator.clipboard.writeText(script).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    });
+  }
+
+  const remaining = Math.max(0, FREE_DAILY_LIMIT - usage.count);
+  const isLocked = !isPro && usage.count >= FREE_DAILY_LIMIT;
+
+  return (
+    <div style={s.bg}>
+      {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} remaining={remaining} />}
+
+      <div style={s.app}>
+        {/* Header */}
+        <div style={s.header}>
+          <div style={s.logo}>
+            <span style={s.logoMark}>P</span>
+            <span style={s.logoText}>PitchDeck</span>
+          </div>
+          {!isPro && (
+            <div style={s.usagePill}>
+              <div style={{ ...s.usageDot, background: remaining > 1 ? "#e8ff47" : "#ff5a5a" }} />
+              <span style={s.usageText}>{remaining} left today</span>
+            </div>
+          )}
+          {isPro && <span style={s.proBadge}>PRO</span>}
+        </div>
+
+        {/* Industry selector */}
+        <div style={s.industryRow}>
+          <button style={s.industryBtn} onClick={() => setShowIndustryPicker(!showIndustryPicker)}>
+            <span>{data.icon}</span>
+            <span style={s.industryLabel}>{industry}</span>
+            <span style={s.chevron}>{showIndustryPicker ? "▲" : "▼"}</span>
+          </button>
+        </div>
+
+        {showIndustryPicker && (
+          <div style={s.industryDropdown}>
+            {industryList.map(ind => (
+              <button
+                key={ind}
+                style={{ ...s.industryOption, ...(ind === industry ? s.industryOptionActive : {}) }}
+                onClick={() => { setIndustry(ind); setShowIndustryPicker(false); setActiveTab("Opener"); }}
+              >
+                <span>{INDUSTRIES[ind].icon}</span>
+                <span>{ind}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div style={s.tabs}>
+          {TABS.map(tab => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              style={{ ...s.tab, ...(activeTab === tab ? s.tabActive : {}) }}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        {/* Objection sub-tabs */}
+        {activeTab === "Objection" && (
+          <div style={s.objRow}>
+            {objKeys.map(k => (
+              <button
+                key={k}
+                onClick={() => setObjKey(k)}
+                style={{ ...s.objChip, ...(objKey === k ? s.objChipActive : {}) }}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Script card */}
+        <div style={{ ...s.card, opacity: flipping ? 0 : 1, transform: flipping ? "translateY(5px)" : "translateY(0)", transition: "opacity 0.16s, transform 0.16s" }}>
+          {isLocked ? (
+            <div style={s.lockedState}>
+              <div style={s.lockIcon}>🔒</div>
+              <p style={s.lockMsg}>You've used your 5 free scripts today.</p>
+              <button style={s.unlockBtn} onClick={() => setShowPaywall(true)}>Unlock unlimited — $4.99/mo</button>
+            </div>
+          ) : (
+            <p style={s.scriptText}>{script}</p>
+          )}
+        </div>
+
+        {/* Actions */}
+        <div style={s.actions}>
+          <button onClick={handleShuffle} style={{ ...s.btnPrimary, ...(isLocked ? s.btnDisabled : {}) }}>
+            ↻ New script
+          </button>
+          <button onClick={handleCopy} style={s.btnSecondary} disabled={isLocked}>
+            {copied ? "✓ Copied" : "Copy"}
+          </button>
+        </div>
+
+        <p style={s.hint}>
+          Swap out <span style={s.bracket}>[bracketed text]</span> before calling.
+        </p>
+
+        {!isPro && (
+          <button style={s.proTeaser} onClick={() => setShowPaywall(true)}>
+            ✦ Upgrade to Pro for unlimited access
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── STYLES ───────────────────────────────────────────────────────────────────
+const s = {
+  bg: { minHeight: "100vh", background: "#0c0c0c", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px 16px", fontFamily: "'Inter', system-ui, sans-serif" },
+  app: { width: "100%", maxWidth: "500px" },
+  header: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" },
+  logo: { display: "flex", alignItems: "center", gap: "8px" },
+  logoMark: { width: "28px", height: "28px", borderRadius: "7px", background: "#e8ff47", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "800", fontSize: "14px", color: "#0c0c0c", lineHeight: 1, padding: "0 0 0 0", textAlign: "center" },
+  logoText: { color: "#fff", fontWeight: "700", fontSize: "16px", letterSpacing: "-0.02em" },
+  usagePill: { display: "flex", alignItems: "center", gap: "6px", background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "20px", padding: "5px 10px" },
+  usageDot: { width: "7px", height: "7px", borderRadius: "50%" },
+  usageText: { color: "#888", fontSize: "12px", fontWeight: "500" },
+  proBadge: { background: "#e8ff47", color: "#0c0c0c", fontSize: "11px", fontWeight: "700", padding: "3px 8px", borderRadius: "4px", letterSpacing: "0.05em" },
+  industryRow: { marginBottom: "6px" },
+  industryBtn: { display: "flex", alignItems: "center", gap: "8px", background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "10px", padding: "10px 14px", cursor: "pointer", width: "100%", color: "#fff", fontSize: "14px", fontWeight: "500" },
+  industryLabel: { flex: 1, textAlign: "left" },
+  chevron: { color: "#555", fontSize: "10px" },
+  industryDropdown: { background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "10px", overflow: "hidden", marginBottom: "12px" },
+  industryOption: { display: "flex", alignItems: "center", gap: "10px", width: "100%", padding: "11px 14px", background: "transparent", border: "none", borderBottom: "1px solid #222", color: "#aaa", fontSize: "13px", cursor: "pointer", textAlign: "left" },
+  industryOptionActive: { background: "#222", color: "#fff" },
+  tabs: { display: "flex", gap: "6px", margin: "14px 0 14px" },
+  tab: { flex: 1, padding: "9px 0", borderRadius: "8px", border: "1px solid #222", background: "transparent", color: "#555", fontSize: "13px", fontWeight: "500", cursor: "pointer" },
+  tabActive: { background: "#e8ff47", border: "1px solid #e8ff47", color: "#0c0c0c" },
+  objRow: { display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "14px" },
+  objChip: { padding: "5px 10px", borderRadius: "6px", border: "1px solid #222", background: "transparent", color: "#555", fontSize: "11px", cursor: "pointer" },
+  objChipActive: { background: "#222", color: "#ccc", border: "1px solid #333" },
+  card: { background: "#141414", border: "1px solid #222", borderRadius: "14px", padding: "20px", minHeight: "140px", marginBottom: "16px", display: "flex", alignItems: "flex-start" },
+  scriptText: { color: "#e0e0e0", fontSize: "15px", lineHeight: "1.7", margin: 0 },
+  lockedState: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", gap: "10px", padding: "10px 0" },
+  lockIcon: { fontSize: "28px" },
+  lockMsg: { color: "#666", fontSize: "14px", margin: 0, textAlign: "center" },
+  unlockBtn: { background: "#e8ff47", color: "#0c0c0c", border: "none", borderRadius: "8px", padding: "10px 20px", fontSize: "13px", fontWeight: "700", cursor: "pointer" },
+  actions: { display: "flex", gap: "10px", marginBottom: "12px" },
+  btnPrimary: { flex: 1, padding: "12px 0", borderRadius: "8px", border: "none", background: "#e8ff47", color: "#0c0c0c", fontSize: "14px", fontWeight: "700", cursor: "pointer" },
+  btnDisabled: { opacity: 0.35, cursor: "not-allowed" },
+  btnSecondary: { padding: "12px 20px", borderRadius: "8px", border: "1px solid #222", background: "transparent", color: "#888", fontSize: "14px", cursor: "pointer" },
+  hint: { color: "#3a3a3a", fontSize: "12px", margin: "0 0 16px", lineHeight: 1.5 },
+  bracket: { color: "#555" },
+  proTeaser: { width: "100%", padding: "12px 0", borderRadius: "10px", border: "1px dashed #2a2a2a", background: "transparent", color: "#555", fontSize: "13px", cursor: "pointer" },
+};
+
+const m = {
+  overlay: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: "20px" },
+  modal: { background: "#161616", border: "1px solid #2a2a2a", borderRadius: "18px", padding: "28px 24px", maxWidth: "400px", width: "100%", textAlign: "center" },
+  modalIcon: { fontSize: "32px", marginBottom: "12px" },
+  modalTitle: { color: "#fff", fontSize: "20px", fontWeight: "700", margin: "0 0 8px", letterSpacing: "-0.02em" },
+  modalSub: { color: "#666", fontSize: "14px", lineHeight: 1.6, margin: "0 0 20px" },
+  planCard: { background: "#111", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "18px", marginBottom: "14px", textAlign: "left" },
+  planTop: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "14px" },
+  planName: { color: "#fff", fontWeight: "600", fontSize: "15px" },
+  planPrice: { display: "flex", alignItems: "baseline", gap: "2px" },
+  planAmount: { color: "#e8ff47", fontSize: "24px", fontWeight: "800" },
+  planPer: { color: "#666", fontSize: "13px" },
+  planFeatures: { listStyle: "none", padding: 0, margin: "0 0 16px", display: "flex", flexDirection: "column", gap: "8px" },
+  planFeature: { display: "flex", alignItems: "flex-start", gap: "8px", color: "#aaa", fontSize: "13px", lineHeight: 1.4 },
+  check: { color: "#e8ff47", fontWeight: "700", flexShrink: 0 },
+  upgradeBtn: { width: "100%", padding: "13px 0", borderRadius: "9px", border: "none", background: "#e8ff47", color: "#0c0c0c", fontSize: "14px", fontWeight: "700", cursor: "pointer" },
+  laterBtn: { background: "transparent", border: "none", color: "#444", fontSize: "12px", cursor: "pointer", lineHeight: 1.5 },
+};
